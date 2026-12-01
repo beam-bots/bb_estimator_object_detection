@@ -40,6 +40,20 @@ receive do
 end
 ```
 
+## Labels
+
+For COCO-trained models use `BB.Estimator.ObjectDetection.Labels`: `coco80()`
+for YOLOX and Ultralytics models, `coco90()` for TensorFlow's (such as the
+TFLite SSD). The wrong one labels most classes plausibly and wrongly, with no
+error.
+
+```elixir
+model :detector do
+  # runtime, source, sha256, codec ...
+  labels BB.Estimator.ObjectDetection.Labels.coco80()
+end
+```
+
 ## Options
 
 | Option | Default | |
