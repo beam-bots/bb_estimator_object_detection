@@ -50,6 +50,7 @@ if Code.ensure_loaded?(Igniter) do
               archive_member "detect.tflite"
               sha256 "e4b118e5e4531945de2e659742c7c590f7536f8d0ed26d135abcfe83b4779d13"
               codec {BB.Estimator.ObjectDetection.FinalDetections, mean: 127.5, std: 127.5}
+              labels BB.Estimator.ObjectDetection.Labels.coco90()
             end
           end
 

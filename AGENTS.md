@@ -23,11 +23,17 @@ lib/bb/estimator/object_detection.ex          # The estimator, and suppress/3
 lib/bb/estimator/object_detection/
 ├── codec.ex                                  # The task contract: Input, nms?/1
 ├── image.ex                                  # Frame -> input tensor, and back to frame pixels
-└── final_detections.ex                       # Brandless codec
+├── final_detections.ex                       # Brandless codec
+└── labels.ex                                 # COCO labels: coco80/0 and coco90/0
 lib/bb/message/vision/detections.ex           # The message, and its BB.Camera.Annotation
 lib/bb/message/vision/detections/detection.ex
 lib/bb/error/invalid/vision/box_outside_frame.ex
 ```
+
+User documentation is in `documentation/`, by Diátaxis: a tutorial, how-to
+guides, an explanation in `topics/`, and reference pages for telemetry and
+errors. Keep the telemetry reference in step with the span in
+`object_detection.ex`.
 
 ## Design decisions worth not re-litigating
 
@@ -58,6 +64,10 @@ lib/bb/error/invalid/vision/box_outside_frame.ex
   simulation.
 - **One message per frame, including empty ones,** with the frame's
   envelope, as in `bb_estimator_aruco`.
+- **COCO labels ship here, in both orders.** `coco80/0` is `coco90/0` without
+  its unused ids, so the two can't drift. They match YOLOX's
+  `coco_classes.py` and the TFLite SSD's `labelmap.txt` exactly, spaces and
+  all (`"traffic light"`).
 
 ## Testing notes
 
