@@ -22,7 +22,9 @@ The runtime loads and runs the artefact, and comes from its own package:
 | `.onnx` | `BB.Inference.OpenCV` | `bb_inference_opencv` |
 | `.tflite` | `BB.Inference.TFLite` | `bb_inference_tflite` |
 
-Add the package to your dependencies and name the runtime with `runtime`.
+Install the package with `mix igniter.install`, for example
+`mix igniter.install bb_inference_tflite`, and name the runtime with
+`runtime`.
 
 ## Choose a codec
 
