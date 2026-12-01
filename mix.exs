@@ -60,6 +60,12 @@ defmodule BB.Estimator.ObjectDetection.MixProject do
       extras:
         ["README.md", "CHANGELOG.md"]
         |> Enum.concat(Path.wildcard("documentation/**/*.{md,livemd,cheatmd}")),
+      groups_for_extras: [
+        Tutorials: ~r/tutorials\//,
+        "How-to Guides": ~r/how-to\//,
+        Explanation: ~r/topics\//,
+        Reference: ~r/reference\//
+      ],
       source_ref: "main",
       source_url: "https://github.com/beam-bots/bb_estimator_object_detection"
     ]

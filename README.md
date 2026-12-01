@@ -27,6 +27,7 @@ inference do
     archive_member "detect.tflite"
     sha256 "e4b118e5e4531945de2e659742c7c590f7536f8d0ed26d135abcfe83b4779d13"
     codec {BB.Estimator.ObjectDetection.FinalDetections, mean: 127.5, std: 127.5}
+    labels BB.Estimator.ObjectDetection.Labels.coco90()
   end
 end
 
@@ -59,20 +60,35 @@ camera's preview.
   that does its own decode and suppression, such as TFLite's SSD
   post-processing.
 - **`BB.Message.Vision.Detections`** - the message, and its camera overlay.
+- **`BB.Estimator.ObjectDetection.Labels`** - the COCO class labels, in the
+  80-class order YOLOX uses and the 90-id order TensorFlow's models use.
 
 Codecs for particular model families live in their own packages, such as
 [`bb_estimator_yolo`](https://github.com/beam-bots/bb_estimator_yolo).
-
-## Options
-
-| Option | Default | |
-|---|---|---|
-| `model` | required | An object-detection model declared in `inference` |
-| `score_threshold` | `0.3` | Minimum score to publish |
-| `nms_threshold` | `0.45` | IoU above which the lower-scoring of two boxes is dropped, whatever their classes |
 
 ## Installation
 
 ```bash
 mix igniter.install bb_estimator_object_detection
 ```
+
+## Documentation
+
+Tutorial:
+
+- [Detect objects with a camera](documentation/tutorials/01-detect-objects-with-a-camera.md)
+
+How-to guides:
+
+- [Use a different detection model](documentation/how-to/use-a-different-detection-model.md)
+- [Write a detection codec](documentation/how-to/write-a-detection-codec.md)
+
+Explanation:
+
+- [How detection is split between estimator, codec and runtime](documentation/topics/estimator-codec-and-runtime.md)
+
+Reference:
+
+- [Error types](documentation/reference/error-types.md)
+- [Telemetry events](documentation/reference/telemetry-events.md)
+- [Hexdocs](https://hexdocs.pm/bb_estimator_object_detection)
