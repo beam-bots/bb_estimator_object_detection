@@ -16,9 +16,10 @@ Check first that you need one. `BB.Estimator.ObjectDetection.FinalDetections`
 reads any model ending in its own suppression, and `bb_estimator_yolo` reads
 YOLOX.
 
-The example here is for a made-up detector with one image input and one
-`{1, N, 6}` output, each row `{centre_x, centre_y, width, height, score,
-class}` in input pixels, whose boxes still overlap. `BB.Estimator.Yolo.YoloX`
+The example uses a fictional detector with one image input and an output
+shaped `{1, N, 6}`. Each row is `{centre_x, centre_y, width, height, score,
+class}`, measured in input-image pixels, and the output still contains
+overlapping boxes. `BB.Estimator.Yolo.YoloX`
 is the full worked example of a real one; read it alongside this.
 
 ## Implement both behaviours

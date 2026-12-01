@@ -211,8 +211,9 @@ BB.Inference.Description.summary(loaded.description)
 # => "inputs images {1, 3, 416, 416} f32; outputs output {1, 3549, 85} f32"
 ```
 
-The model is running, and its codec has checked that it fits: one 416×416
-image in, 3549 candidate rows of 85 numbers out. Quit IEx.
+The model has loaded, and the codec recognises its input and output shapes.
+It takes one 416×416 image and returns 3549 possible detections, each
+represented by 85 numbers. Quit IEx.
 
 ## 3. Find objects in the frames
 
@@ -281,9 +282,7 @@ for why.
 {:decimal, "~> 3.0", override: true}
 ```
 
-A Phoenix application already has an endpoint and a router, and needs only
-the `bb_dashboard` line below. This one has neither, so add a minimal pair.
-`lib/detector_web/endpoint.ex`:
+Add an endpoint and a router for the dashboard. `lib/detector_web/endpoint.ex`:
 
 ```elixir
 defmodule DetectorWeb.Endpoint do
