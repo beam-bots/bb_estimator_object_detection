@@ -40,11 +40,12 @@ topology do
 end
 ```
 
-The estimator names only the model. For every frame it examines it publishes
-a `BB.Message.Vision.Detections` at its own path - labelled boxes in frame
-pixels, highest score first, stamped with the frame's capture time - which
-[`bb_liveview`](https://github.com/beam-bots/bb_liveview) draws over the
-camera's preview.
+The estimator names only the model. For each frame it examines, it
+publishes a `BB.Message.Vision.Detections` at its own path. The message
+holds labelled boxes in frame pixels, ordered by score, and carries the
+frame's capture time.
+[`bb_liveview`](https://github.com/beam-bots/bb_liveview) draws the boxes
+over the camera's preview.
 
 ## What's in it
 

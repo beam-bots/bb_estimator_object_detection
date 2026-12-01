@@ -79,10 +79,10 @@ end
 
 ## Set the input conventions
 
-Two artefacts of the same network rarely agree on what they take. Megvii's
-YOLOX ONNX takes BGR pixels from 0 to 255, letterboxed; PINTO's TFLite
-conversion of the same network takes RGB normalised with ImageNet's mean and
-standard deviation. These conventions are options to the codec, given with
+Different exports of the same network can expect different image
+preparation. Megvii's YOLOX ONNX takes BGR pixels from 0 to 255,
+letterboxed; PINTO's TFLite conversion of the same network takes RGB
+normalised with ImageNet's mean and standard deviation. These conventions are options to the codec, given with
 the codec on the model. Every image codec takes the same ones:
 
 | Option | Values | Means |
@@ -134,12 +134,12 @@ For a model trained on other classes, give a list of strings in the model's
 class order. A class with no entry is published with `label: nil`, and the
 dashboard shows its number instead.
 
-## Raise the score threshold for a weaker model
+## Adjust the score threshold
 
 The estimator publishes anything scoring at least `score_threshold`, `0.3`
-by default. That suits YOLOX. An older or smaller model is less sure of what
-it sees, and more of its output near the threshold is wrong. TensorFlow's
-SSD MobileNet on YOLOX's test image, at the default:
+by default. That suits YOLOX. If too many incorrect detections pass the
+default, raise it. For example, TensorFlow's SSD MobileNet produces these
+detections on YOLOX's test image at `0.3`:
 
 ```
 bicycle 73%, car 66%, dog 64%, person 54%, car 45%, bicycle 45%, truck 44%, person 40%, car 38%, bicycle 37%

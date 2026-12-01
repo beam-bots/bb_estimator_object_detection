@@ -72,12 +72,11 @@ Because the codec prepares the frame, it alone knows how the frame was
 resized. It keeps the transform `Image` returns and maps boxes back to frame
 pixels before handing them over, so the estimator never needs to know.
 
-The output side has the same cost and a different answer. Most of a
-detector's output is candidates nobody wants, below the score threshold. A
-codec reads values one at a time from the output's binary, dequantising
-only those it reads with `BB.Inference.Quantisation`, and gives up on a
-candidate as soon as its score fails. The threshold travels to the codec in
-its input for exactly this.
+Most of a detector's output candidates score below the threshold. The
+codec reads each candidate's score first and skips the rest of its values
+when the score is too low. `BB.Inference.Quantisation` dequantises values as
+they are read, so the skipped ones are never converted. This is why the
+score threshold is passed to the codec in its input.
 
 ## The estimator does what every detector needs
 
