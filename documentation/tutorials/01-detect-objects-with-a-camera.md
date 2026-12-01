@@ -31,7 +31,11 @@ mix igniter.new detector \
   --install bb,bb_camera,evision,bb_inference_opencv,bb_estimator_yolo,bb_liveview,bb_camera_webrtc \
   --auto-phoenix --backend binary --yes
 cd detector
+mix deps.get
 ```
+
+`--auto-phoenix` adds Phoenix's own dependencies after the others have been
+fetched, so `mix deps.get` fetches those.
 
 The packages are:
 
