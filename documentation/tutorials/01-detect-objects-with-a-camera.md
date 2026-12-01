@@ -28,7 +28,7 @@ Create the project with every package this tutorial uses:
 
 ```bash
 mix igniter.new detector \
-  --install bb,bb_camera,evision,bb_inference_opencv,bb_estimator_yolo,bb_liveview,bb_camera_webrtc \
+  --install bb,bb_camera,bb_inference_opencv,bb_estimator_yolo,bb_liveview,bb_camera_webrtc \
   --auto-phoenix --backend binary --yes
 cd detector
 mix deps.get
@@ -40,8 +40,9 @@ fetched, so `mix deps.get` fetches those.
 The packages are:
 
 - `bb` and `bb_camera`: Beam Bots and its cameras.
-- `evision`: OpenCV, which you will use to load a photo.
-- `bb_inference_opencv`: the runtime that runs ONNX models through OpenCV.
+- `bb_inference_opencv`: the runtime that runs ONNX models through OpenCV. It
+  brings in `evision`, OpenCV's Elixir bindings, which the camera also uses
+  to decode the photo.
 - `bb_estimator_yolo`: the codec for YOLOX, which knows how to prepare a
   frame for the model and how to read its output. It brings in
   `bb_estimator_object_detection`, the estimator you will add in step 4.
@@ -72,61 +73,23 @@ mkdir -p priv
 curl -L -o priv/dog.jpg https://raw.githubusercontent.com/Megvii-BaseDetection/YOLOX/main/assets/dog.jpg
 ```
 
-Cameras in Beam Bots deliver raw I420 frames. Put this module in
-`lib/detector/still.ex` to turn the photo into one:
-
-```elixir
-defmodule Detector.Still do
-  @moduledoc "Turns an image file into one raw I420 camera frame."
-
-  def i420(path) do
-    image = Evision.imread(path)
-    {height, width, _channels} = image.shape
-
-    # I420 halves the colour planes in each direction, so both sides must be even.
-    width = div(width, 2) * 2
-    height = div(height, 2) * 2
-
-    data =
-      image
-      |> Evision.resize({width, height})
-      |> Evision.cvtColor(Evision.Constant.cv_COLOR_BGR2YUV_I420())
-      |> Evision.Mat.to_binary()
-
-    {width, height, data}
-  end
-end
-```
-
-Now give the robot a camera. In `lib/detector/robot.ex`, read the frame
-below the `use BB` line:
-
-```elixir
-@image Path.expand("../../priv/dog.jpg", __DIR__)
-@external_resource @image
-{width, height, frame} = Detector.Still.i420(@image)
-@width width
-@height height
-@frame frame
-```
-
-and add a camera to the `base_link` link the installer created.
-`BB.Camera.Synthetic` replays the frames it is given, here five times a
-second:
+Now give the robot a camera. In `lib/detector/robot.ex`, add one to the
+`base_link` link the installer created. `BB.Camera.Synthetic` replays the
+image files it is given, here five times a second:
 
 ```elixir
 topology do
   link :base_link do
     sensor :camera,
-           {BB.Camera.Synthetic,
-            width: @width, height: @height, clock: {:rate, 5}, frames: [@frame]}
+           {BB.Camera.Synthetic, clock: {:rate, 5}, frames_from_files: [{:detector, "dog.jpg"}]}
   end
 end
 ```
 
-The frame is read when the robot compiles, because the camera's frames are
-part of its definition. `@external_resource` recompiles the robot if you
-replace the photo.
+`{:detector, "dog.jpg"}` names `dog.jpg` in the `detector` application's
+`priv` directory. The camera decodes it when it starts, into a raw I420 frame
+the size of the photo, which is the format every camera in Beam Bots
+delivers.
 
 Start `iex -S mix` and read a frame:
 
@@ -142,7 +105,7 @@ You have a camera. Quit IEx before the next step.
 
 ## 3. Declare a detection model
 
-Add an `inference` section to the robot, below the frame attributes. This is
+Add an `inference` section to the robot, below the `use BB` line. This is
 the declaration `bb_estimator_yolo`'s installer printed, with `labels` added:
 
 ```elixir
@@ -195,8 +158,7 @@ else:
 
 ```elixir
 sensor :camera,
-       {BB.Camera.Synthetic,
-        width: @width, height: @height, clock: {:rate, 5}, frames: [@frame]} do
+       {BB.Camera.Synthetic, clock: {:rate, 5}, frames_from_files: [{:detector, "dog.jpg"}]} do
   estimator :objects, {BB.Estimator.ObjectDetection, model: :detector}
 end
 ```
