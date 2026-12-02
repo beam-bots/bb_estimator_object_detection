@@ -11,6 +11,15 @@ See [Conventional Commits](Https://conventionalcommits.org) for commit guideline
 
 <!-- changelog -->
 
+## [v0.2.0](https://github.com/beam-bots/bb_estimator_object_detection/compare/v0.1.0...v0.2.0) (2026-12-02)
+
+
+
+
+### Improvements:
+
+* ship COCO labels as `BB.Estimator.ObjectDetection.Labels` by James Harton
+
 ## [v0.1.0](https://github.com/beam-bots/bb_estimator_object_detection/compare/v0.1.0...v0.1.0) (2026-12-01)
 
 
