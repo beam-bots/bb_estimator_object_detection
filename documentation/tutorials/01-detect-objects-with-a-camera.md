@@ -29,7 +29,7 @@ Create the project with every package this tutorial uses:
 ```bash
 mix igniter.new detector \
   --install bb,bb_camera,bb_inference_opencv,bb_estimator_yolo,bb_liveview,bb_camera_webrtc \
-  --auto-phoenix --backend binary --yes
+  --auto-phoenix --yes
 cd detector
 mix deps.get
 ```
@@ -57,8 +57,6 @@ Their installers set the project up:
   build, and `.gitignore` leaves out `priv/bb_inference/`, where they go.
 - `--auto-phoenix` turns the project into a Phoenix application with the
   dashboard at `/`.
-- `--backend binary` answers `bb`'s question about which Nx backend to use.
-  The model runs in OpenCV, so a fast Nx backend isn't needed here.
 
 The installers also print notices. One of them is the YOLOX model
 declaration you will use in step 3.
