@@ -19,6 +19,9 @@ defmodule BB.Message.Vision.Detections do
   - `detections` - one `BB.Message.Vision.Detections.Detection` per object,
     highest score first
   - `width`, `height` - the dimensions of the frame, in pixels
+  - `overlay_lifetime` - how long the annotation layer stays up after capture
+    without a newer one, or `:infinity` to stay until replaced; 500
+    milliseconds unless the publisher says otherwise
 
   Every box lies within the frame: `0.0 <= x1 <= x2 <= width` and
   `0.0 <= y1 <= y2 <= height`. `c:BB.Message.validate/1` refuses a message
@@ -28,7 +31,10 @@ defmodule BB.Message.Vision.Detections do
   alias BB.Error.Invalid.Vision.BoxOutsideFrame
   alias BB.Message.Vision.Detections.Detection
 
-  defstruct [:detections, :width, :height]
+  import BB.Unit
+  import BB.Unit.Option
+
+  defstruct [:detections, :width, :height, :overlay_lifetime]
 
   use BB.Message,
     schema: [
@@ -38,13 +44,19 @@ defmodule BB.Message.Vision.Detections do
         doc: "The objects found, as `BB.Message.Vision.Detections.Detection` structs"
       ],
       width: [type: :pos_integer, required: true, doc: "Frame width in pixels"],
-      height: [type: :pos_integer, required: true, doc: "Frame height in pixels"]
+      height: [type: :pos_integer, required: true, doc: "Frame height in pixels"],
+      overlay_lifetime: [
+        type: {:or, [unit_type(compatible: :second, min: ~u(0 second)), {:in, [:infinity]}]},
+        default: ~u(500 millisecond),
+        doc: "How long the annotation layer is shown after capture without a newer one"
+      ]
     ]
 
   @type t :: %__MODULE__{
           detections: [Detection.t()],
           width: pos_integer(),
-          height: pos_integer()
+          height: pos_integer(),
+          overlay_lifetime: Localize.Unit.t() | :infinity
         }
 
   @impl BB.Message
@@ -84,18 +96,14 @@ defmodule BB.Message.Vision.Detections do
     Draws each detection over the frame it was found in: its box, and its
     label and score at the box's top-left corner.
 
-    The layer lives for 500 milliseconds after capture. The estimator
-    publishes once per frame it examines, including frames with nothing in
-    them, so a newer result normally replaces this one; a detector is slower
-    than a fiducial finder, so this rides out a slow frame or two without
-    leaving a stalled detector's boxes over live video for long.
+    The layer lives for the message's `overlay_lifetime` after capture. The
+    estimator publishes once per frame it examines, including frames with
+    nothing in them, so a newer result normally replaces this one; the
+    default of 500 milliseconds rides out a slow frame or two without leaving
+    a stalled detector's boxes over live video for long.
     """
 
-    import BB.Unit
-
     alias BB.Camera.Annotation.{Layer, Points, Text}
-
-    @lifetime ~u(500 millisecond)
 
     @outline %{red: 1.0, green: 0.8, blue: 0.0, alpha: 1.0}
     @label %{red: 0.0, green: 0.0, blue: 0.0, alpha: 1.0}
@@ -105,7 +113,7 @@ defmodule BB.Message.Vision.Detections do
       Layer.new!(
         width: detections.width,
         height: detections.height,
-        lifetime: @lifetime,
+        lifetime: detections.overlay_lifetime,
         primitives: Enum.flat_map(detections.detections, &draw/1)
       )
     end

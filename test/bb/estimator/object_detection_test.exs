@@ -5,6 +5,8 @@
 defmodule BB.Estimator.ObjectDetectionTest do
   use ExUnit.Case, async: false
 
+  import BB.Unit
+
   alias BB.Camera
   alias BB.Camera.Synthetic
   alias BB.Estimator.ObjectDetection.Test.{NmsRobot, QuietRobot, Robot, ScriptedRuntime}
@@ -57,6 +59,24 @@ defmodule BB.Estimator.ObjectDetectionTest do
       assert_receive {:bb, @output_path, %Message{payload: %Detections{detections: []}}}
     end
 
+    test "carries the overlay lifetime, 500 milliseconds by default" do
+      start_robot(Robot)
+      :ok = Synthetic.capture_frame(Robot, :camera)
+
+      assert_receive {:bb, @output_path,
+                      %Message{payload: %Detections{overlay_lifetime: lifetime}}}
+
+      assert lifetime == ~u(500 millisecond)
+    end
+
+    test "carries an `:infinity` overlay lifetime" do
+      start_robot(QuietRobot)
+      :ok = Synthetic.capture_frame(QuietRobot, :camera)
+
+      assert_receive {:bb, @output_path,
+                      %Message{payload: %Detections{overlay_lifetime: :infinity}}}
+    end
+
     test "suppresses overlapping detections, whatever their class, when the codec says to" do
       start_robot(NmsRobot)
       :ok = Synthetic.capture_frame(NmsRobot, :camera)
@@ -107,6 +127,22 @@ defmodule BB.Estimator.ObjectDetectionTest do
       :ok = Synthetic.capture_frame(Robot, :camera)
 
       assert_receive {:span, %{duration: _}, %{model: :detector, detections: 2, robot: Robot}}
+    end
+  end
+
+  describe "stopping" do
+    test "clears the overlay with an empty result" do
+      # Subscribing links this process to the robot's PubSub registry, which
+      # exits with `:shutdown` when the robot stops.
+      Process.flag(:trap_exit, true)
+      start_robot(Robot)
+      :ok = Synthetic.capture_frame(Robot, :camera)
+      assert_receive {:bb, @output_path, %Message{payload: %Detections{detections: [_, _]}}}
+
+      stop_supervised!(Robot)
+
+      assert_receive {:bb, @output_path,
+                      %Message{payload: %Detections{detections: [], width: 64, height: 48}}}
     end
   end
 
