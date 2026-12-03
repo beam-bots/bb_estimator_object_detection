@@ -93,7 +93,7 @@ defmodule BB.Estimator.ObjectDetection.Test.NmsRobot do
 end
 
 defmodule BB.Estimator.ObjectDetection.Test.QuietRobot do
-  @moduledoc "A model that finds nothing above the threshold."
+  @moduledoc "A model that finds nothing above the threshold, overlaid until replaced."
   use BB, extensions: [BB.Inference]
 
   alias BB.Estimator.ObjectDetection.Test.{Frames, Rows}
@@ -113,7 +113,8 @@ defmodule BB.Estimator.ObjectDetection.Test.QuietRobot do
       sensor :camera,
              {BB.Camera.Synthetic,
               clock: :external, width: 64, height: 48, frames: [Frames.solid(64, 48, {0, 0, 0})]} do
-        estimator :objects, {BB.Estimator.ObjectDetection, model: :detector}
+        estimator :objects,
+                  {BB.Estimator.ObjectDetection, model: :detector, overlay_lifetime: :infinity}
       end
     end
   end

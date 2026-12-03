@@ -5,6 +5,8 @@
 defmodule BB.Message.Vision.DetectionsTest do
   use ExUnit.Case, async: true
 
+  import BB.Unit
+
   alias BB.Camera.Annotation
   alias BB.Camera.Annotation.{Layer, Points, Text}
   alias BB.Error.Invalid.Vision.BoxOutsideFrame
@@ -52,5 +54,24 @@ defmodule BB.Message.Vision.DetectionsTest do
     {:ok, message} = Detections.new(:camera, detections: [detection], width: 640, height: 480)
 
     assert %Layer{primitives: [_box, %Text{text: "16 85%"}]} = Annotation.layer(message.payload)
+  end
+
+  test "the annotation lives 500 milliseconds by default" do
+    {:ok, message} = Detections.new(:camera, detections: [@dog], width: 640, height: 480)
+
+    assert %Layer{lifetime: lifetime} = Annotation.layer(message.payload)
+    assert lifetime == ~u(500 millisecond)
+  end
+
+  test "the annotation lives for the message's overlay lifetime" do
+    {:ok, message} =
+      Detections.new(:camera,
+        detections: [@dog],
+        width: 640,
+        height: 480,
+        overlay_lifetime: :infinity
+      )
+
+    assert %Layer{lifetime: :infinity} = Annotation.layer(message.payload)
   end
 end

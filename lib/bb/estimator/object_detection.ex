@@ -49,6 +49,23 @@ defmodule BB.Estimator.ObjectDetection do
   the last, so a model slower than the camera skips frames rather than falling
   behind.
 
+  ## Overlay lifetime
+
+  Each `BB.Message.Vision.Detections` is drawn over the camera's video, and
+  stays up for `:overlay_lifetime` after the frame was captured unless a
+  newer result replaces it first. The default of 500 milliseconds suits a
+  detector that answers several times a second. A slower one - CPU inference
+  on a small board, or one model shared between cameras - flickers, its boxes
+  expiring before the next result arrives; set the lifetime a little above
+  the expected interval between results, remembering that the time spent
+  waiting for and running the model counts against it.
+
+  `:infinity` keeps the boxes up until the next result, empty or not,
+  replaces them. The cost is that an estimator that stalls leaves its last
+  boxes on screen. One that stops - shut down, crashed or giving up on its
+  model - publishes an empty result as it goes, clearing them, though one
+  killed outright (`:kill`, or the whole VM going down) can't.
+
   ## Start-up
 
   It fetches the loaded model in `handle_continue/2`, waiting for the model to
@@ -63,6 +80,9 @@ defmodule BB.Estimator.ObjectDetection do
   detections in the stop metadata. Inside it, `BB.Inference.infer/4` emits
   its own spans for encoding, running and decoding.
   """
+
+  import BB.Unit
+  import BB.Unit.Option
 
   use BB.Estimator,
     options_schema: [
@@ -84,6 +104,15 @@ defmodule BB.Estimator.ObjectDetection do
         overlapping detections is dropped, whatever their classes. Only used when
         the model's codec says its output still needs suppression.
         """
+      ],
+      overlay_lifetime: [
+        type: {:or, [unit_type(compatible: :second, min: ~u(0 second)), {:in, [:infinity]}]},
+        default: ~u(500 millisecond),
+        doc: """
+        How long each result's boxes stay over the camera's video without a
+        newer result, counted from capture, or `:infinity` to keep them until
+        replaced. See "Overlay lifetime".
+        """
       ]
     ]
 
@@ -100,6 +129,10 @@ defmodule BB.Estimator.ObjectDetection do
   def init(opts) do
     %{robot: robot, path: path} = Keyword.fetch!(opts, :bb)
 
+    # Trapping exits makes `terminate/2` run when the supervisor stops us, so
+    # the last boxes can be cleared rather than left over the video.
+    Process.flag(:trap_exit, true)
+
     {:ok,
      %{
        robot: robot,
@@ -107,8 +140,10 @@ defmodule BB.Estimator.ObjectDetection do
        model: Keyword.fetch!(opts, :model),
        score_threshold: Keyword.fetch!(opts, :score_threshold),
        nms_threshold: Keyword.fetch!(opts, :nms_threshold),
+       overlay_lifetime: Keyword.fetch!(opts, :overlay_lifetime),
        loaded: nil,
-       labels: {}
+       labels: {},
+       last_frame: nil
      }, {:continue, :load}}
   end
 
@@ -129,7 +164,8 @@ defmodule BB.Estimator.ObjectDetection do
      %{
        state
        | score_threshold: Keyword.fetch!(new_opts, :score_threshold),
-         nms_threshold: Keyword.fetch!(new_opts, :nms_threshold)
+         nms_threshold: Keyword.fetch!(new_opts, :nms_threshold),
+         overlay_lifetime: Keyword.fetch!(new_opts, :overlay_lifetime)
      }}
   end
 
@@ -144,12 +180,31 @@ defmodule BB.Estimator.ObjectDetection do
       end)
 
     case result do
-      {:ok, detections} -> {:reply, [out: publish(message, frame, detections)], state}
-      {:error, error} -> stop(state, "failed", error)
+      {:ok, detections} ->
+        {:reply, [out: publish(message, frame, detections, state)],
+         %{state | last_frame: {message.frame_id, frame.width, frame.height}}}
+
+      {:error, error} ->
+        stop(state, "failed", error)
     end
   end
 
   def handle_input(_other, state), do: {:noreply, state}
+
+  @impl BB.Estimator
+  def terminate(_reason, %{last_frame: nil}), do: :ok
+
+  def terminate(_reason, %{last_frame: {frame_id, width, height}} = state) do
+    message =
+      Message.new!(Detections, frame_id,
+        detections: [],
+        width: width,
+        height: height,
+        overlay_lifetime: state.overlay_lifetime
+      )
+
+    BB.PubSub.publish(state.robot, state.path, message)
+  end
 
   @doc """
   Non-maximum suppression: of any two detections whose boxes overlap by more
@@ -196,11 +251,16 @@ defmodule BB.Estimator.ObjectDetection do
 
   defp label(detection, _labels), do: detection
 
-  defp publish(message, frame, detections) do
+  defp publish(message, frame, detections, state) do
     Message.new!(
       Detections,
       message.frame_id,
-      [detections: detections, width: frame.width, height: frame.height],
+      [
+        detections: detections,
+        width: frame.width,
+        height: frame.height,
+        overlay_lifetime: state.overlay_lifetime
+      ],
       monotonic_time: message.monotonic_time,
       wall_time: message.wall_time
     )
