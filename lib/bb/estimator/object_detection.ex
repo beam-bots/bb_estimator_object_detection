@@ -203,7 +203,7 @@ defmodule BB.Estimator.ObjectDetection do
         overlay_lifetime: state.overlay_lifetime
       )
 
-    BB.PubSub.publish(state.robot, state.path, message)
+    {:reply, [out: message]}
   end
 
   @doc """
