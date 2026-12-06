@@ -49,6 +49,21 @@ defmodule BB.Estimator.ObjectDetection do
   the last, so a model slower than the camera skips frames rather than falling
   behind.
 
+  ## Limiting the rate
+
+  Left alone, it examines frames as fast as the model allows, which on a small
+  board means as fast as the CPU allows. Two cameras each feeding a detector
+  and another model will saturate a Raspberry Pi. `:max_rate` caps it:
+
+      estimator :objects,
+                {BB.Estimator.ObjectDetection, model: :detector, max_rate: ~u(5 hertz)}
+
+  The cap is applied before a frame is asked for, not after it arrives, so
+  each frame examined is still the newest the camera has. Like any option, it
+  can be set from a parameter and changed while the robot runs. Set
+  `:overlay_lifetime` longer than the interval, or the boxes expire between
+  results.
+
   ## Overlay lifetime
 
   Each `BB.Message.Vision.Detections` is drawn over the camera's video, and
@@ -112,6 +127,13 @@ defmodule BB.Estimator.ObjectDetection do
         How long each result's boxes stay over the camera's video without a
         newer result, counted from capture, or `:infinity` to keep them until
         replaced. See "Overlay lifetime".
+        """
+      ],
+      max_rate: [
+        type: unit_type(compatible: :hertz),
+        doc: """
+        The most frames a second to examine, or unset to examine one each time
+        the last is done. See "Limiting the rate".
         """
       ]
     ]
@@ -190,6 +212,9 @@ defmodule BB.Estimator.ObjectDetection do
   end
 
   def handle_input(_other, state), do: {:noreply, state}
+
+  @impl BB.Estimator
+  def max_rate(opts), do: opts[:max_rate]
 
   @impl BB.Estimator
   def terminate(_reason, %{last_frame: nil}), do: :ok

@@ -119,3 +119,33 @@ defmodule BB.Estimator.ObjectDetection.Test.QuietRobot do
     end
   end
 end
+
+defmodule BB.Estimator.ObjectDetection.Test.SlowRobot do
+  @moduledoc "A detector capped at one frame every thousand seconds."
+  use BB, extensions: [BB.Inference]
+
+  import BB.Unit
+
+  alias BB.Estimator.ObjectDetection.Test.{Frames, Rows}
+
+  inference do
+    model :detector do
+      runtime {BB.Estimator.ObjectDetection.Test.ScriptedRuntime,
+               input: Rows.input(), outputs: [Rows.output([[4.0, 4.0, 12.0, 12.0, 0.9, 0.0]])]}
+
+      source "test/fixtures/model.bin"
+      codec BB.Estimator.ObjectDetection.FinalDetections
+    end
+  end
+
+  topology do
+    link :base do
+      sensor :camera,
+             {BB.Camera.Synthetic,
+              clock: :external, width: 64, height: 48, frames: [Frames.solid(64, 48, {0, 0, 0})]} do
+        estimator :objects,
+                  {BB.Estimator.ObjectDetection, model: :detector, max_rate: ~u(0.001 hertz)}
+      end
+    end
+  end
+end

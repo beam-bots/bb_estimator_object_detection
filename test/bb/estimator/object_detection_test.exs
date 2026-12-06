@@ -9,7 +9,15 @@ defmodule BB.Estimator.ObjectDetectionTest do
 
   alias BB.Camera
   alias BB.Camera.Synthetic
-  alias BB.Estimator.ObjectDetection.Test.{NmsRobot, QuietRobot, Robot, ScriptedRuntime}
+
+  alias BB.Estimator.ObjectDetection.Test.{
+    NmsRobot,
+    QuietRobot,
+    Robot,
+    ScriptedRuntime,
+    SlowRobot
+  }
+
   alias BB.Message
   alias BB.Message.Camera.Frame
   alias BB.Message.Vision.Detections
@@ -127,6 +135,25 @@ defmodule BB.Estimator.ObjectDetectionTest do
       :ok = Synthetic.capture_frame(Robot, :camera)
 
       assert_receive {:span, %{duration: _}, %{model: :detector, detections: 2, robot: Robot}}
+    end
+  end
+
+  describe "with a max_rate" do
+    test "holds back its request for the next frame until the next slot" do
+      start_robot(SlowRobot)
+      :ok = Synthetic.capture_frame(SlowRobot, :camera)
+      assert_receive {:bb, @output_path, %Message{payload: %Detections{}}}
+
+      assert %{deferred_request: {_, _, :parent}} =
+               :sys.get_state(BB.Process.whereis(SlowRobot, :objects))
+    end
+
+    test "asks for the next frame at once without one" do
+      start_robot(Robot)
+      :ok = Synthetic.capture_frame(Robot, :camera)
+      assert_receive {:bb, @output_path, %Message{payload: %Detections{}}}
+
+      assert %{deferred_request: nil} = :sys.get_state(BB.Process.whereis(Robot, :objects))
     end
   end
 
