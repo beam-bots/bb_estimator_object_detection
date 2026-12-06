@@ -109,7 +109,9 @@ time lets a consumer tell how old a result is however long the model took.
 **It skips frames rather than falling behind.** The camera hands the
 estimator its newest frame each time it finishes the last. A model slower
 than the camera works on current scenes at the rate it can manage, and old
-scenes never queue up.
+scenes never queue up. `:max_rate` slows it further when the model is
+cheap enough to keep up but the CPU has other work: the request for the next
+frame waits, so the frame examined is still the newest.
 
 ## Where a new model fits
 
