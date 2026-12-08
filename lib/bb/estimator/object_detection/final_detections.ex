@@ -26,16 +26,16 @@ defmodule BB.Estimator.ObjectDetection.FinalDetections do
 
   ## Options
 
-  #{Spark.Options.docs(BB.Estimator.ObjectDetection.Image.options_schema())}
+  #{Spark.Options.docs(BB.Inference.Image.options_schema())}
   """
 
   @behaviour BB.Inference.ModelCodec
   @behaviour BB.Estimator.ObjectDetection.Codec
 
   alias BB.Estimator.ObjectDetection.Codec.Input
-  alias BB.Estimator.ObjectDetection.Image
   alias BB.Inference.Description
   alias BB.Inference.Description.Tensor
+  alias BB.Inference.Image
   alias BB.Inference.Quantisation
   alias BB.Message.Vision.Detections.Detection
 
@@ -46,8 +46,8 @@ defmodule BB.Estimator.ObjectDetection.FinalDetections do
   def options_schema, do: Spark.Options.new!(Image.options_schema())
 
   @impl BB.Inference.ModelCodec
-  def fit(%Description{inputs: [input], outputs: outputs}, opts) do
-    with {:ok, spec} <- Image.spec(input, opts),
+  def fit(%Description{inputs: [input], outputs: outputs} = description, opts) do
+    with {:ok, spec} <- Image.spec(description, input, opts),
          {:ok, layout} <- output_layout(outputs) do
       {:ok, %{spec: spec, layout: layout}}
     else
