@@ -11,6 +11,7 @@ defmodule BB.Estimator.ObjectDetection.FinalDetectionsTest do
   alias BB.Inference.Description
   alias BB.Inference.Description.Tensor
   alias BB.Inference.Quantisation
+  alias BB.Inference.Test.ScriptedRuntime
   alias BB.Message.Camera.Frame
   alias BB.Message.Vision.Detections.Detection
 
@@ -88,7 +89,7 @@ defmodule BB.Estimator.ObjectDetection.FinalDetectionsTest do
 
   defp fit(description) do
     {:ok, opts} = Spark.Options.validate([], FinalDetections.options_schema())
-    FinalDetections.fit(description, opts)
+    FinalDetections.fit(%{description | runtime: ScriptedRuntime}, opts)
   end
 
   defp detect(state, outputs, frame, threshold) do

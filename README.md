@@ -54,9 +54,6 @@ over the camera's preview.
   labels, publishes.
 - **The `:object_detection` task** (`BB.Estimator.ObjectDetection.Codec`) -
   what a detection codec takes and gives.
-- **`BB.Estimator.ObjectDetection.Image`** - the one image-preparation path
-  every image codec uses: I420 to RGB or BGR, stretch or letterbox,
-  per-channel normalisation, and quantisation, all in OpenCV.
 - **`BB.Estimator.ObjectDetection.FinalDetections`** - a codec for any model
   that does its own decode and suppression, such as TFLite's SSD
   post-processing.

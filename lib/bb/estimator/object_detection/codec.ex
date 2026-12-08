@@ -20,15 +20,15 @@ defmodule BB.Estimator.ObjectDetection.Codec do
 
   `c:BB.Inference.ModelCodec.encode/2` receives a
   `BB.Estimator.ObjectDetection.Codec.Input`: a `{:raw, :I420}` frame and the
-  minimum score. It prepares the frame with
-  `BB.Estimator.ObjectDetection.Image.prepare/2` and carries the returned
+  minimum score. It prepares the frame with `BB.Inference.Image.prepare/2`,
+  which hands the work to the model's runtime, and carries the returned
   transform, and the threshold, in its context.
 
   ## Decode
 
   `c:BB.Inference.ModelCodec.decode/3` returns every candidate scoring at
   least the threshold, as `BB.Message.Vision.Detections.Detection` structs
-  with boxes in frame pixels (`BB.Estimator.ObjectDetection.Image.to_frame/2`)
+  with boxes in frame pixels (`BB.Inference.Image.to_frame/2`)
   and `label: nil`. The estimator adds labels from the model.
 
   Most of a detector's output is below the threshold, so a codec reading a

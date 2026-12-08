@@ -86,7 +86,7 @@ defmodule BB.Estimator.ObjectDetection.MixProject do
     [
       {:bb, bb_dep("~> 0.38")},
       {:bb_camera, bb_dep("~> 0.3", :bb_camera)},
-      {:bb_inference, bb_dep("~> 0.1", :bb_inference)},
+      {:bb_inference, bb_dep("~> 0.2.1", :bb_inference)},
       {:evision, "~> 1.1"},
       {:nx, "~> 1.0"},
 

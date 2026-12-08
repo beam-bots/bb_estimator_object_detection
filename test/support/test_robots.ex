@@ -29,7 +29,7 @@ defmodule BB.Estimator.ObjectDetection.Test.Robot do
 
   inference do
     model :detector do
-      runtime {BB.Estimator.ObjectDetection.Test.ScriptedRuntime,
+      runtime {BB.Inference.Test.ScriptedRuntime,
                input: Rows.input(),
                outputs: [
                  Rows.output([
@@ -64,7 +64,7 @@ defmodule BB.Estimator.ObjectDetection.Test.NmsRobot do
 
   inference do
     model :detector do
-      runtime {BB.Estimator.ObjectDetection.Test.ScriptedRuntime,
+      runtime {BB.Inference.Test.ScriptedRuntime,
                input: Rows.input(),
                outputs: [
                  Rows.output([
@@ -100,7 +100,7 @@ defmodule BB.Estimator.ObjectDetection.Test.QuietRobot do
 
   inference do
     model :detector do
-      runtime {BB.Estimator.ObjectDetection.Test.ScriptedRuntime,
+      runtime {BB.Inference.Test.ScriptedRuntime,
                input: Rows.input(), outputs: [Rows.output([[4.0, 4.0, 12.0, 12.0, 0.1, 1.0]])]}
 
       source "test/fixtures/model.bin"
@@ -130,7 +130,7 @@ defmodule BB.Estimator.ObjectDetection.Test.SlowRobot do
 
   inference do
     model :detector do
-      runtime {BB.Estimator.ObjectDetection.Test.ScriptedRuntime,
+      runtime {BB.Inference.Test.ScriptedRuntime,
                input: Rows.input(), outputs: [Rows.output([[4.0, 4.0, 12.0, 12.0, 0.9, 0.0]])]}
 
       source "test/fixtures/model.bin"

@@ -20,8 +20,8 @@ covers only what is specific here.
 3. **It publishes once per frame examined,** empty or not, with the frame's
    `frame_id` and capture time. It skips frames when it can't keep up.
 4. **Boxes are `{x1, y1, x2, y2}` in frame pixels,** clipped to the frame.
-5. **A codec must use `BB.Estimator.ObjectDetection.Image`** to prepare
-   frames and to map boxes back.
+5. **A codec must use `BB.Inference.Image`** to prepare frames and to map
+   boxes back. The model's runtime does the preparing.
 
 ## Wiring it in
 
@@ -65,8 +65,9 @@ end
 ## Writing a detection codec
 
 Implement `BB.Inference.ModelCodec` and `BB.Estimator.ObjectDetection.Codec`.
-Merge `Image.options_schema/1` into your options with your artefact's
-defaults; build an `Image.Spec` in `fit/2`; call `Image.prepare/2` in
+Merge `BB.Inference.Image.options_schema/1` into your options with your
+artefact's defaults; build an `Image.Spec` in `fit/2` with
+`Image.spec(description, input, opts)`; call `Image.prepare/2` in
 `encode/2` and keep the transform and threshold as context; return
 `BB.Message.Vision.Detections.Detection`s in frame pixels from `decode/3`,
 reading quantised outputs with `BB.Inference.Quantisation.value/5`.
@@ -74,12 +75,13 @@ reading quantised outputs with `BB.Inference.Quantisation.value/5`.
 ## Anti-patterns
 
 - **Declaring it under a link.** It receives no frames.
-- **Converting images or whole tensors in Nx.** Use `Image` and lazy reads.
+- **Preparing images in the codec, or converting whole output tensors.** Use
+  `BB.Inference.Image` and lazy reads.
 - **Expecting it to run in simulation** without `simulation :start` on the
   model: the estimator can't start, and the robot latches in `:error`.
 
 ## Further reading
 
 - [Hexdocs](https://hexdocs.pm/bb_estimator_object_detection)
-- `BB.Estimator.ObjectDetection`, `BB.Estimator.ObjectDetection.Image`,
-  `BB.Estimator.ObjectDetection.Codec`
+- `BB.Estimator.ObjectDetection`, `BB.Estimator.ObjectDetection.Codec`,
+  `BB.Inference.Image`

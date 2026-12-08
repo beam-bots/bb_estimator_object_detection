@@ -54,23 +54,28 @@ dequantise. For a quantised model it takes and gives raw integers.
 That keeps a runtime small and the same for every task, and it puts the
 conversion where it is cheap. Which brings us to images.
 
-## Images are prepared in OpenCV
+## Images are prepared by the runtime
 
 Preparing a frame - converting colour, resizing, normalising, quantising - is
-simple arithmetic on every pixel. Done on an Nx tensor in Nx's default
-backend, which is pure Elixir, it takes hundreds of milliseconds for a camera
-frame - several times longer than YOLOX-nano takes to run on a laptop CPU.
-Done in OpenCV while the frame is still a matrix, it takes about two.
+simple arithmetic on every pixel, but done naively it costs more than the
+model: on Nx's default backend, which is pure Elixir, it takes far longer
+than YOLOX-nano takes to run on a laptop CPU. Done with the right tools it
+takes a couple of milliseconds, and the right tools depend on where the
+model runs.
 
-So every image codec calls `BB.Estimator.ObjectDetection.Image` to prepare
-its frames, and never does it itself. `Image` converts the camera's I420 to
-RGB or BGR, resizes, then applies normalisation and quantisation together as
-one multiply-and-add per channel, as OpenCV converts the element type. That
-final conversion rounds and saturates, which is what quantisation needs.
+So every image codec calls `BB.Inference.Image` to prepare its frames, and
+never does it itself. The codec says how - the artefact's colour order,
+resize, mean and standard deviation - and the model's runtime does it:
+`BB.Inference.OpenCV` in OpenCV while the frame is still a matrix,
+`BB.Inference.TFLite` in Nx on whatever compiled backend the application
+configures. Either way the camera's I420 becomes RGB or BGR, is resized,
+then normalised and quantised together as one multiply-and-add per channel,
+rounded and saturated to the model's type.
 
-Because the codec prepares the frame, it alone knows how the frame was
-resized. It keeps the transform `Image` returns and maps boxes back to frame
-pixels before handing them over, so the estimator never needs to know.
+Because the codec asked for the frame to be prepared, it alone knows how the
+frame was resized. It keeps the transform `Image` returns and maps boxes
+back to frame pixels before handing them over, so the estimator never needs
+to know.
 
 Most of a detector's output candidates score below the threshold. The
 codec reads each candidate's score first and skips the rest of its values

@@ -34,9 +34,9 @@ defmodule MyRobot.CentreRows do
   @behaviour BB.Estimator.ObjectDetection.Codec
 
   alias BB.Estimator.ObjectDetection.Codec.Input
-  alias BB.Estimator.ObjectDetection.Image
   alias BB.Inference.Description
   alias BB.Inference.Description.Tensor
+  alias BB.Inference.Image
   alias BB.Inference.Quantisation
   alias BB.Message.Vision.Detections.Detection
 
@@ -76,8 +76,12 @@ input, and return whatever `encode/2` and `decode/3` will need:
 
 ```elixir
 @impl BB.Inference.ModelCodec
-def fit(%Description{inputs: [input], outputs: [%Tensor{shape: {1, _rows, 6}} = output]}, opts) do
-  with {:ok, spec} <- Image.spec(input, opts) do
+def fit(
+      %Description{inputs: [input], outputs: [%Tensor{shape: {1, _rows, 6}} = output]} =
+        description,
+      opts
+    ) do
+  with {:ok, spec} <- Image.spec(description, input, opts) do
     {:ok, %{spec: spec, output: output}}
   end
 end
@@ -88,9 +92,11 @@ def fit(_description, _opts),
 
 On a mismatch, return a sentence saying what you expected. The model adds
 what it found, and the whole line is what the user sees when they declare
-your codec on the wrong artefact. `Image.spec/2` returns its own sentence
+your codec on the wrong artefact. `Image.spec/3` returns its own sentence
 for an image input it can't prepare: it takes `{1, 3, H, W}` or
-`{1, H, W, 3}`, of `u8`, `s8` or `f32`, with a fixed size.
+`{1, H, W, 3}`, of `u8`, `s8` or `f32`, with a fixed size, on a runtime that
+can prepare images. Pass it the whole description: it records the runtime
+from it, so `Image.prepare/2` knows whom to ask.
 
 Do the work you can here rather than per frame. YOLOX's codec, for instance,
 computes its anchor grid once in `fit/2`.
@@ -115,11 +121,12 @@ def encode(%Input{frame: frame, score_threshold: threshold}, state) do
 end
 ```
 
-Always use `Image` rather than converting the frame yourself. It does the
-colour conversion, resizing, normalisation and quantisation in OpenCV while
-the frame is still a matrix, in about two milliseconds for a 768×576 frame.
-The same work on an Nx tensor in Nx's default backend takes hundreds of
-milliseconds.
+Always use `Image` rather than converting the frame yourself. It hands the
+colour conversion, resizing, normalisation and quantisation to the model's
+runtime, which uses the tools that suit it: `BB.Inference.OpenCV` does it in
+OpenCV, in about two milliseconds for a 768×576 frame, and
+`BB.Inference.TFLite` in Nx. Converting the frame yourself would tie the
+codec to one set of tools.
 
 ## Decode to frame pixels
 

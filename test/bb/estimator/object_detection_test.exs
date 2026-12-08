@@ -10,13 +10,8 @@ defmodule BB.Estimator.ObjectDetectionTest do
   alias BB.Camera
   alias BB.Camera.Synthetic
 
-  alias BB.Estimator.ObjectDetection.Test.{
-    NmsRobot,
-    QuietRobot,
-    Robot,
-    ScriptedRuntime,
-    SlowRobot
-  }
+  alias BB.Estimator.ObjectDetection.Test.{NmsRobot, QuietRobot, Robot, SlowRobot}
+  alias BB.Inference.Test.ScriptedRuntime
 
   alias BB.Message
   alias BB.Message.Camera.Frame
