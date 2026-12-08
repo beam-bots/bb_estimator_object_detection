@@ -9,7 +9,7 @@ defmodule BB.Estimator.ObjectDetection.MixProject do
   A generic Beam Bots object-detection estimator for camera frames, running any model declared with BB.Inference.
   """
 
-  @version "0.2.1"
+  @version "0.3.0"
 
   def project do
     [

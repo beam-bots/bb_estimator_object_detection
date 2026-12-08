@@ -11,6 +11,13 @@ See [Conventional Commits](Https://conventionalcommits.org) for commit guideline
 
 <!-- changelog -->
 
+## [v0.3.0](https://github.com/beam-bots/bb_estimator_object_detection/compare/v0.2.1...v0.3.0) (2026-12-08)
+### Breaking Changes:
+
+* prepare images with `BB.Inference.Image` (#9) by James Harton
+
+
+
 ## [v0.2.1](https://github.com/beam-bots/bb_estimator_object_detection/compare/v0.2.0...v0.2.1) (2026-12-06)
 
 
